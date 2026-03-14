@@ -1,1242 +1,222 @@
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
-
-local Window = Rayfield:CreateWindow({
-   Name = "js_ace's Hub",
-   LoadingTitle = "js_ace's Hub",
-   LoadingSubtitle = "by js_ace",
-   Theme = _G.AcesHubTheme or "Amethyst",
-   ConfigurationSaving = {
-      Enabled = true,
-      FolderName = "js_acesHub",
-      FileName = "Config"
-   },
-   Discord = {
-      Enabled = false,
-   },
-   KeySystem = false,
-})
-
--- Tabs
-local AimbotTab = Window:CreateTab("Aimbot", 4483362458)
-local ESPTab = Window:CreateTab("ESP", 4483362458)
-local TeleportTab = Window:CreateTab("Teleport", 4483362458)
-local MiscTab = Window:CreateTab("Misc", 4483362458)
-local TrollTab = Window:CreateTab("Troll", 4483362458)
-local AvatarTab = Window:CreateTab("Avatar", 4483362458)
-local SettingsTab = Window:CreateTab("Settings", 4483362458)
-local ChangelogTab = Window:CreateTab("Changelog", 4483362458)
-
--- =====================
--- SERVICES
--- =====================
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local InsertService = game:GetService("InsertService")
-local TweenService = game:GetService("TweenService")
-local Camera = workspace.CurrentCamera
-local LocalPlayer = Players.LocalPlayer
-
--- =====================
--- ESP STORAGE
--- =====================
-local ESPObjects = {}
-local ESPEnabled = false
-local TracerEnabled = false
-local NameTagEnabled = false
-local DistanceEnabled = false
-local ESPColor = Color3.fromRGB(255, 0, 0)
-
-local function removeESP(player)
-   if ESPObjects[player] then
-      for _, obj in pairs(ESPObjects[player]) do
-         if obj and obj.Remove then obj:Remove()
-         elseif obj and obj.Destroy then pcall(function() obj:Destroy() end) end
-      end
-      ESPObjects[player] = nil
-   end
+local R=loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local W=R:CreateWindow({Name="js_ace's Hub",LoadingTitle="js_ace's Hub",LoadingSubtitle="by js_ace",Theme=_G.AcesHubTheme or"Amethyst",ConfigurationSaving={Enabled=true,FolderName="js_acesHub",FileName="Config"},Discord={Enabled=false},KeySystem=false})
+local P=game:GetService("Players")
+local RS=game:GetService("RunService")
+local UIS=game:GetService("UserInputService")
+local IS=game:GetService("InsertService")
+local HS=game:GetService("HttpService")
+local Cam=workspace.CurrentCamera
+local LP=P.LocalPlayer
+local function T(n) return W:CreateTab(n,4483362458) end
+local AT=T("Aimbot") local ET=T("ESP") local TT=T("Teleport") local MT=T("Misc") local TrT=T("Troll") local AvT=T("Avatar") local ST=T("Settings") local CLT=T("Changelog")
+local EO,EE,TrE,NE,DE,EC={},false,false,false,false,Color3.fromRGB(255,0,0)
+local function rESP(p) if EO[p] then for _,o in pairs(EO[p]) do pcall(function() if o.Remove then o:Remove() else o:Destroy() end end) end EO[p]=nil end end
+local function cESP(p)
+	if p==LP then return end rESP(p) EO[p]={}
+	if p.Character then local h=Instance.new("Highlight") h.Parent=p.Character h.FillColor=EC h.OutlineColor=Color3.new(1,1,1) h.Name="js_aceESP" table.insert(EO[p],h) end
+	local tr=Drawing.new("Line") tr.Thickness=1.5 tr.Color=EC tr.Transparency=1 tr.Visible=false table.insert(EO[p],tr)
+	local nt=Drawing.new("Text") nt.Size=14 nt.Color=Color3.new(1,1,1) nt.Outline=true nt.Center=true nt.Visible=false nt.Text=p.Name table.insert(EO[p],nt)
+	local dt=Drawing.new("Text") dt.Size=13 dt.Color=EC dt.Outline=true dt.Center=true dt.Visible=false table.insert(EO[p],dt)
 end
-
-local function createESP(player)
-   if player == LocalPlayer then return end
-   removeESP(player)
-   ESPObjects[player] = {}
-
-   if player.Character then
-      local highlight = Instance.new("Highlight")
-      highlight.Parent = player.Character
-      highlight.FillColor = ESPColor
-      highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-      highlight.Name = "js_aceESP"
-      table.insert(ESPObjects[player], highlight)
-   end
-
-   local tracer = Drawing.new("Line")
-   tracer.Thickness = 1.5
-   tracer.Color = ESPColor
-   tracer.Transparency = 1
-   tracer.Visible = false
-   table.insert(ESPObjects[player], tracer)
-
-   local nameTag = Drawing.new("Text")
-   nameTag.Size = 14
-   nameTag.Color = Color3.fromRGB(255, 255, 255)
-   nameTag.Outline = true
-   nameTag.Center = true
-   nameTag.Visible = false
-   nameTag.Text = player.Name
-   table.insert(ESPObjects[player], nameTag)
-
-   local distTag = Drawing.new("Text")
-   distTag.Size = 13
-   distTag.Color = ESPColor
-   distTag.Outline = true
-   distTag.Center = true
-   distTag.Visible = false
-   table.insert(ESPObjects[player], distTag)
-end
-
-RunService.RenderStepped:Connect(function()
-   for _, player in pairs(Players:GetPlayers()) do
-      if player == LocalPlayer then continue end
-      local objs = ESPObjects[player]
-      if not objs then continue end
-
-      local char = player.Character
-      local localChar = LocalPlayer.Character
-      if not char or not localChar then continue end
-
-      local hrp = char:FindFirstChild("HumanoidRootPart")
-      local localHRP = localChar:FindFirstChild("HumanoidRootPart")
-      if not hrp or not localHRP then continue end
-
-      local screenPos, onScreen = Camera:WorldToViewportPoint(hrp.Position + Vector3.new(0, 2.5, 0))
-      local screenPos2D = Vector2.new(screenPos.X, screenPos.Y)
-      local localHRPScreen = Camera:WorldToViewportPoint(localHRP.Position)
-
-      local distStuds = (hrp.Position - localHRP.Position).Magnitude
-      local distKM = string.format("%.2f km", distStuds * 0.0003)
-
-      local tracer = objs[2]
-      if tracer then
-         tracer.Visible = TracerEnabled and onScreen
-         tracer.Color = ESPColor
-         tracer.From = Vector2.new(localHRPScreen.X, localHRPScreen.Y)
-         tracer.To = screenPos2D
-      end
-
-      local nameTag = objs[3]
-      if nameTag then
-         nameTag.Visible = NameTagEnabled and onScreen
-         nameTag.Position = Vector2.new(screenPos2D.X, screenPos2D.Y - 20)
-         nameTag.Text = player.Name
-      end
-
-      local distTag = objs[4]
-      if distTag then
-         distTag.Visible = DistanceEnabled and onScreen
-         distTag.Color = ESPColor
-         distTag.Position = Vector2.new(screenPos2D.X, screenPos2D.Y - 6)
-         distTag.Text = distKM
-      end
-   end
+RS.RenderStepped:Connect(function()
+	for _,p in pairs(P:GetPlayers()) do
+		if p==LP then continue end local o=EO[p] if not o then continue end
+		local c,lc=p.Character,LP.Character if not c or not lc then continue end
+		local h,lh=c:FindFirstChild("HumanoidRootPart"),lc:FindFirstChild("HumanoidRootPart") if not h or not lh then continue end
+		local sp,on=Cam:WorldToViewportPoint(h.Position+Vector3.new(0,2.5,0))
+		local s2=Vector2.new(sp.X,sp.Y)
+		local ls=Cam:WorldToViewportPoint(lh.Position)
+		local dk=string.format("%.2f km",(h.Position-lh.Position).Magnitude*0.0003)
+		if o[2] then o[2].Visible=TrE and on o[2].Color=EC o[2].From=Vector2.new(ls.X,ls.Y) o[2].To=s2 end
+		if o[3] then o[3].Visible=NE and on o[3].Position=Vector2.new(s2.X,s2.Y-20) o[3].Text=p.Name end
+		if o[4] then o[4].Visible=DE and on o[4].Color=EC o[4].Position=Vector2.new(s2.X,s2.Y-6) o[4].Text=dk end
+	end
 end)
-
-Players.PlayerRemoving:Connect(function(player)
-   removeESP(player)
+P.PlayerRemoving:Connect(rESP)
+local AS={Enabled=false,Smoothness=0.2,FOV=150,TargetPart="Head",TeamCheck=false,VisibilityCheck=false,TriggerBot=false,ShowFOV=false}
+local fc=Drawing.new("Circle") fc.Visible=false fc.Thickness=1.5 fc.Color=Color3.fromRGB(255,0,0) fc.Filled=false fc.NumSides=64 fc.Radius=150 fc.Position=Vector2.new(Cam.ViewportSize.X/2,Cam.ViewportSize.Y/2)
+local function isTM(p) return AS.TeamCheck and p.Team==LP.Team end
+local function isVis(pt) if not AS.VisibilityCheck then return true end local o=Cam.CFrame.Position local h=workspace:FindPartOnRayWithIgnoreList(Ray.new(o,(pt.Position-o).Unit*1000),{LP.Character}) return h and h:IsDescendantOf(pt.Parent) end
+local function getCP()
+	local cl,sd=nil,AS.FOV local ctr=Vector2.new(Cam.ViewportSize.X/2,Cam.ViewportSize.Y/2)
+	for _,p in pairs(P:GetPlayers()) do
+		if p~=LP and p.Character and not isTM(p) then
+			local pt=p.Character:FindFirstChild(AS.TargetPart) or p.Character:FindFirstChild("HumanoidRootPart")
+			local hm=p.Character:FindFirstChild("Humanoid")
+			if pt and hm and hm.Health>0 then local sp,on=Cam:WorldToViewportPoint(pt.Position) if on then local d=(Vector2.new(sp.X,sp.Y)-ctr).Magnitude if d<sd and isVis(pt) then sd=d cl=pt end end end
+		end
+	end return cl
+end
+local NC=false
+RS.Stepped:Connect(function() if NC and LP.Character then for _,p in pairs(LP.Character:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide=false end end end end)
+local AF,AFC=false,nil
+local function sAF() AFC=RS.Heartbeat:Connect(function() if not AF then return end local c=LP.Character if not c then return end local h=c:FindFirstChild("HumanoidRootPart") if not h then return end for _,o in pairs(h:GetChildren()) do if o:IsA("BodyVelocity") and o.Name~="js_FlyVel" and o.Velocity.Magnitude>100 then o.Velocity=Vector3.zero end if o:IsA("BodyForce") and o.Name~="js_FlyFloat" then o:Destroy() end if o:IsA("RocketPropulsion") then o:Destroy() end end if h.AssemblyLinearVelocity.Magnitude>200 then h.AssemblyLinearVelocity=Vector3.zero end end) end
+local function stAF() if AFC then AFC:Disconnect() AFC=nil end end
+local function fling(tp)
+	local c,tc=LP.Character,tp and tp.Character if not c or not tc then return end
+	local h,th,thm=c:FindFirstChild("HumanoidRootPart"),tc:FindFirstChild("HumanoidRootPart"),tc:FindFirstChild("Humanoid")
+	if not h or not th or not thm or thm.Health<=0 then return end
+	h.CFrame=th.CFrame*CFrame.new(0,0,1.5) wait(0.05)
+	local dir=(th.Position-h.Position).Unit
+	local bv=Instance.new("BodyVelocity") bv.Velocity=dir*math.random(300,500)+Vector3.new(0,math.random(250,400),0) bv.MaxForce=Vector3.new(1e9,1e9,1e9) bv.Parent=th
+	local da=math.random(1,3) local ba=Instance.new("BodyAngularVelocity") ba.AngularVelocity=Vector3.new(da==1 and math.random(80,150) or math.random(-30,30),da==2 and math.random(80,150) or math.random(-30,30),da==3 and math.random(80,150) or math.random(-30,30)) ba.MaxTorque=Vector3.new(1e9,1e9,1e9) ba.Parent=th
+	game:GetService("Debris"):AddItem(bv,0.3) game:GetService("Debris"):AddItem(ba,0.3)
+	wait(0.1) h.CFrame=CFrame.new(h.Position+Vector3.new(0,5,0))
+end
+local FE,FS,FK,FC,FV,FG=false,50,Enum.KeyCode.F,nil,nil,nil
+local function sFly()
+	local c=LP.Character if not c then return end local h,hm=c:FindFirstChild("HumanoidRootPart"),c:FindFirstChild("Humanoid") if not h or not hm then return end
+	hm.PlatformStand=true
+	FV=Instance.new("BodyVelocity") FV.Name="js_FlyVel" FV.Velocity=Vector3.zero FV.MaxForce=Vector3.new(1e9,1e9,1e9) FV.Parent=h
+	FG=Instance.new("BodyGyro") FG.Name="js_FlyGyro" FG.MaxTorque=Vector3.new(1e9,1e9,1e9) FG.P=1e4 FG.CFrame=h.CFrame FG.Parent=h
+	FC=RS.Heartbeat:Connect(function()
+		if not FE then return end local c2=LP.Character if not c2 then return end local h2=c2:FindFirstChild("HumanoidRootPart") if not h2 then return end
+		local v=Vector3.zero local cf=Cam.CFrame
+		if UIS:IsKeyDown(Enum.KeyCode.W) then v=v+cf.LookVector*FS end
+		if UIS:IsKeyDown(Enum.KeyCode.S) then v=v-cf.LookVector*FS end
+		if UIS:IsKeyDown(Enum.KeyCode.A) then v=v-cf.RightVector*FS end
+		if UIS:IsKeyDown(Enum.KeyCode.D) then v=v+cf.RightVector*FS end
+		if UIS:IsKeyDown(Enum.KeyCode.Space) then v=v+Vector3.new(0,FS,0) end
+		if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then v=v-Vector3.new(0,FS,0) end
+		FV.Velocity=v FG.CFrame=cf
+	end)
+end
+local function stFly() FE=false if FC then FC:Disconnect() FC=nil end if FV then FV:Destroy() FV=nil end if FG then FG:Destroy() FG=nil end local c=LP.Character if c and c:FindFirstChild("Humanoid") then c.Humanoid.PlatformStand=false end end
+UIS.InputBegan:Connect(function(i,g) if g then return end if i.KeyCode==FK then FE=not FE if FE then sFly() R:Notify({Title="Flight",Content="WASD+Space/Shift",Duration=3}) else stFly() end end end)
+local SpE,SpS,SpC,SpY=false,50,nil,nil
+local function sSpin()
+	local c=LP.Character if not c then return end local h=c:FindFirstChild("HumanoidRootPart") if not h then return end
+	SpY=h.Position.Y+3
+	for _,n in pairs({"js_SpinVel","js_SpinPos"}) do if h:FindFirstChild(n) then h:FindFirstChild(n):Destroy() end end
+	local bav=Instance.new("BodyAngularVelocity") bav.Name="js_SpinVel" bav.AngularVelocity=Vector3.new(SpS,SpS,SpS) bav.MaxTorque=Vector3.new(math.huge,math.huge,math.huge) bav.Parent=h
+	local bp=Instance.new("BodyPosition") bp.Name="js_SpinPos" bp.MaxForce=Vector3.new(0,math.huge,0) bp.P=1e5 bp.D=1e3 bp.Position=Vector3.new(h.Position.X,SpY,h.Position.Z) bp.Parent=h
+	SpC=RS.Heartbeat:Connect(function()
+		if not SpE then return end local c2=LP.Character if not c2 then return end local h2=c2:FindFirstChild("HumanoidRootPart") if not h2 then return end
+		local bp2=h2:FindFirstChild("js_SpinPos") if bp2 then bp2.Position=Vector3.new(h2.Position.X,SpY,h2.Position.Z) end
+		for _,p in pairs(P:GetPlayers()) do if p~=LP and p.Character then local th=p.Character:FindFirstChild("HumanoidRootPart") if th and (h2.Position-th.Position).Magnitude<6 then local bv=Instance.new("BodyVelocity") bv.Velocity=(th.Position-h2.Position).Unit*SpS*3+Vector3.new(0,SpS,0) bv.MaxForce=Vector3.new(1e9,1e9,1e9) bv.Parent=th local ba=Instance.new("BodyAngularVelocity") ba.AngularVelocity=Vector3.new(math.random(-50,50),math.random(-50,50),math.random(-50,50)) ba.MaxTorque=Vector3.new(1e9,1e9,1e9) ba.Parent=th game:GetService("Debris"):AddItem(bv,0.15) game:GetService("Debris"):AddItem(ba,0.15) end end end
+	end)
+end
+local function stSpin() if SpC then SpC:Disconnect() SpC=nil end local c=LP.Character if not c then return end local h=c:FindFirstChild("HumanoidRootPart") if not h then return end for _,n in pairs({"js_SpinVel","js_SpinPos"}) do if h:FindFirstChild(n) then h:FindFirstChild(n):Destroy() end end end
+local FlwE,FlwT,FlwC=false,nil,nil
+local function sFlw(t) FlwT=t FlwC=RS.Heartbeat:Connect(function() if not FlwE then return end local c,tc=LP.Character,FlwT and FlwT.Character if not c or not tc then return end local h,th=c:FindFirstChild("HumanoidRootPart"),tc:FindFirstChild("HumanoidRootPart") if not h or not th then return end local hm=c:FindFirstChild("Humanoid") if hm then hm:MoveTo(th.Position+th.CFrame.LookVector*-3) end end) end
+local function stFlw() FlwE=false if FlwC then FlwC:Disconnect() FlwC=nil end FlwT=nil end
+local StE,StT,StC=false,nil,nil
+local function sSt(t) StT=t StC=RS.RenderStepped:Connect(function() if not StE or not StT then return end local tc=StT.Character if not tc then return end local th=tc:FindFirstChild("HumanoidRootPart") if not th then return end local c=LP.Character if not c then return end local h=c:FindFirstChild("HumanoidRootPart") if not h then return end h.CFrame=CFrame.new(h.Position,Vector3.new(th.Position.X,h.Position.Y,th.Position.Z)) end) end
+local function stSt() StE=false if StC then StC:Disconnect() StC=nil end StT=nil end
+local InvE,OT=false,{}
+local function setInv(e) local c=LP.Character if not c then return end if e then for _,p in pairs(c:GetDescendants()) do if p:IsA("BasePart") or p:IsA("Decal") then OT[p]=p.Transparency p.Transparency=1 end end else for p,t in pairs(OT) do if p and p.Parent then p.Transparency=t end end OT={} end end
+local LTE,LTT,LTC=false,nil,nil
+local function sLT(t) LTT=t LTC=RS.Heartbeat:Connect(function() if not LTE then return end local c,tc=LP.Character,LTT and LTT.Character if not c or not tc then return end local h,th=c:FindFirstChild("HumanoidRootPart"),tc:FindFirstChild("HumanoidRootPart") if not h or not th then return end h.CFrame=th.CFrame*CFrame.new(0,0,-2) end) end
+local function stLT() LTE=false if LTC then LTC:Disconnect() LTC=nil end LTT=nil end
+local CTE,CTC=false,nil
+local function sCT() CTC=UIS.InputBegan:Connect(function(i,g) if g or not CTE then return end if i.UserInputType==Enum.UserInputType.MouseButton1 then local m=LP:GetMouse() if m.Hit then local c=LP.Character if c and c:FindFirstChild("HumanoidRootPart") then c.HumanoidRootPart.CFrame=m.Hit*CFrame.new(0,3,0) end end end end) end
+local function stCT() CTE=false if CTC then CTC:Disconnect() CTC=nil end end
+local TSE,TSC=false,nil
+local function sTSp() TSC=RS.Heartbeat:Connect(function() if not TSE then return end local c=LP.Character if not c then return end local bp=LP:FindFirstChild("Backpack") if not bp then return end local t=bp:FindFirstChildOfClass("Tool") or c:FindFirstChildOfClass("Tool") if not t then return end t.Parent=t.Parent==c and bp or c wait(0.05) end) end
+local function stTSp() TSE=false if TSC then TSC:Disconnect() TSC=nil end local c=LP.Character if c then local t=c:FindFirstChildOfClass("Tool") if t then t.Parent=LP:FindFirstChild("Backpack") end end end
+local FLE,FLC=false,nil
+local function sFkL() FLC=RS.Heartbeat:Connect(function() if not FLE then return end local c=LP.Character if not c then return end local h=c:FindFirstChild("HumanoidRootPart") if not h then return end h.AssemblyLinearVelocity=Vector3.new(math.random(-5,5),h.AssemblyLinearVelocity.Y,math.random(-5,5)) end) end
+local function stFkL() FLE=false if FLC then FLC:Disconnect() FLC=nil end end
+local function spamChat(msg,n) local tc=game:GetService("TextChatService") local ch=nil pcall(function() ch=tc.TextChannels:FindFirstChild("RBXGeneral") end) for i=1,n do pcall(function() if ch then ch:SendAsync(msg) else game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(msg,"All") end end) wait(0.5) end end
+local EqA,CET={},nil
+local function srchCat(q,t) local url="https://catalog.roblox.com/v1/search/items?category="..(t=="Emote" and"Emotes"or"Accessories").."&keyword="..HS:UrlEncode(q).."&limit=10&salesTypeFilter=1" local ok,r=pcall(function() return game:HttpGet(url) end) if not ok then return nil end local pd=HS:JSONDecode(r) return pd and pd.data or nil end
+local function eqAcc(id) local c=LP.Character if not c then return false end local ok,m=pcall(function() return IS:LoadAsset(id) end) if not ok or not m then return false end local a=m:FindFirstChildOfClass("Accessory") if not a then m:Destroy() return false end a.Parent=c table.insert(EqA,a) m:Destroy() return true end
+local function clrAcc() for _,a in pairs(EqA) do if a and a.Parent then a:Destroy() end end EqA={} end
+local function playEm(id) local c=LP.Character if not c then return false end local hm=c:FindFirstChild("Humanoid") if not hm then return false end if CET then pcall(function() CET:Stop() end) CET=nil end local an=hm:FindFirstChild("Animator") or hm:FindFirstChildOfClass("Animator") if not an then return false end local a=Instance.new("Animation") a.AnimationId="rbxassetid://"..id local ok,tr=pcall(function() return an:LoadAnimation(a) end) if not ok or not tr then return false end tr:Play() CET=tr return true end
+local hue=0
+RS.RenderStepped:Connect(function()
+	hue=(hue+0.002)%1 fc.Color=Color3.fromHSV(hue,1,1) fc.Position=Vector2.new(Cam.ViewportSize.X/2,Cam.ViewportSize.Y/2) fc.Radius=AS.FOV fc.Visible=AS.ShowFOV
+	if AS.Enabled then local tg=getCP() if tg then local _,on=Cam:WorldToViewportPoint(tg.Position) if on then local cf=Cam.CFrame Cam.CFrame=cf:Lerp(CFrame.new(cf.Position,tg.Position),AS.Smoothness)
+		if AS.TriggerBot then local m=LP:GetMouse() local t2=m.Target if t2 and t2.Parent then local hp=P:GetPlayerFromCharacter(t2.Parent) if hp and hp~=LP then local v=game:GetService("VirtualInputManager") v:SendMouseButtonEvent(0,0,0,true,game,0) wait(0.05) v:SendMouseButtonEvent(0,0,0,false,game,0) end end end end end end
 end)
-
--- =====================
--- AIMBOT LOGIC
--- =====================
-local AimbotSettings = {
-   Enabled = false,
-   Smoothness = 0.2,
-   FOV = 150,
-   TargetPart = "Head",
-   TeamCheck = false,
-   VisibilityCheck = false,
-   TriggerBot = false,
-   ShowFOV = false,
-}
-
-local fovCircle = Drawing.new("Circle")
-fovCircle.Visible = false
-fovCircle.Thickness = 1.5
-fovCircle.Color = Color3.fromRGB(255, 0, 0)
-fovCircle.Filled = false
-fovCircle.NumSides = 64
-fovCircle.Radius = AimbotSettings.FOV
-fovCircle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
-
-local function isTeammate(player)
-   if not AimbotSettings.TeamCheck then return false end
-   return player.Team == LocalPlayer.Team
-end
-
-local function isVisible(part)
-   if not AimbotSettings.VisibilityCheck then return true end
-   local origin = Camera.CFrame.Position
-   local ray = Ray.new(origin, (part.Position - origin).Unit * 1000)
-   local hit = workspace:FindPartOnRayWithIgnoreList(ray, {LocalPlayer.Character})
-   return hit and hit:IsDescendantOf(part.Parent)
-end
-
-local function getClosestPlayer()
-   local closest = nil
-   local shortestDist = AimbotSettings.FOV
-   local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
-
-   for _, player in pairs(Players:GetPlayers()) do
-      if player ~= LocalPlayer and player.Character and not isTeammate(player) then
-         local char = player.Character
-         local part = char:FindFirstChild(AimbotSettings.TargetPart) or char:FindFirstChild("HumanoidRootPart")
-         local humanoid = char:FindFirstChild("Humanoid")
-         if part and humanoid and humanoid.Health > 0 then
-            local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
-            if onScreen then
-               local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
-               if dist < shortestDist and isVisible(part) then
-                  shortestDist = dist
-                  closest = part
-               end
-            end
-         end
-      end
-   end
-   return closest
-end
-
--- =====================
--- NOCLIP LOGIC
--- =====================
-local noClipEnabled = false
-RunService.Stepped:Connect(function()
-   if noClipEnabled and LocalPlayer.Character then
-      for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
-         if part:IsA("BasePart") then
-            part.CanCollide = false
-         end
-      end
-   end
-end)
-
--- =====================
--- ANTI FLING
--- =====================
-local antiFlingEnabled = false
-local antiFlingConnection = nil
-
-local function startAntiFling()
-   antiFlingConnection = RunService.Heartbeat:Connect(function()
-      if not antiFlingEnabled then return end
-      local char = LocalPlayer.Character
-      if not char then return end
-      local hrp = char:FindFirstChild("HumanoidRootPart")
-      if not hrp then return end
-      for _, obj in pairs(hrp:GetChildren()) do
-         if obj:IsA("BodyVelocity") and obj.Name ~= "js_FlyVel" then
-            if obj.Velocity.Magnitude > 100 then obj.Velocity = Vector3.new(0,0,0) end
-         end
-         if obj:IsA("BodyForce") and obj.Name ~= "js_FlyFloat" then obj:Destroy() end
-         if obj:IsA("RocketPropulsion") then obj:Destroy() end
-      end
-      if hrp.AssemblyLinearVelocity.Magnitude > 200 then
-         hrp.AssemblyLinearVelocity = Vector3.new(0,0,0)
-      end
-   end)
-end
-
-local function stopAntiFling()
-   if antiFlingConnection then
-      antiFlingConnection:Disconnect()
-      antiFlingConnection = nil
-   end
-end
-
--- =====================
--- FLING LOGIC
--- =====================
-local function flingPlayer(targetPlayer)
-   local char = LocalPlayer.Character
-   local targetChar = targetPlayer and targetPlayer.Character
-   if not char or not targetChar then return end
-
-   local hrp = char:FindFirstChild("HumanoidRootPart")
-   local targetHRP = targetChar:FindFirstChild("HumanoidRootPart")
-   local targetHum = targetChar:FindFirstChild("Humanoid")
-   if not hrp or not targetHRP or not targetHum then return end
-   if targetHum.Health <= 0 then return end
-
-   local behindTarget = targetHRP.CFrame * CFrame.new(0, 0, 1.5)
-   hrp.CFrame = behindTarget
-   wait(0.05)
-
-   local dir = (targetHRP.Position - hrp.Position).Unit
-   local horizontalForce = dir * math.random(300, 500)
-   local verticalForce = Vector3.new(0, math.random(250, 400), 0)
-   local totalVelocity = horizontalForce + verticalForce
-
-   local bv = Instance.new("BodyVelocity")
-   bv.Velocity = totalVelocity
-   bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
-   bv.Parent = targetHRP
-
-   local dominantAxis = math.random(1, 3)
-   local ax = dominantAxis == 1 and math.random(80, 150) or math.random(-30, 30)
-   local ay = dominantAxis == 2 and math.random(80, 150) or math.random(-30, 30)
-   local az = dominantAxis == 3 and math.random(80, 150) or math.random(-30, 30)
-
-   local ba = Instance.new("BodyAngularVelocity")
-   ba.AngularVelocity = Vector3.new(ax, ay, az)
-   ba.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
-   ba.Parent = targetHRP
-
-   game:GetService("Debris"):AddItem(bv, 0.3)
-   game:GetService("Debris"):AddItem(ba, 0.3)
-
-   local safePos = hrp.Position + Vector3.new(0, 5, 0)
-   wait(0.1)
-   hrp.CFrame = CFrame.new(safePos)
-end
-
--- =====================
--- FLIGHT
--- =====================
-local flyEnabled = false
-local flySpeed = 50
-local flyKeybind = Enum.KeyCode.F
-local flyConnection = nil
-local flyBodyVel = nil
-local flyBodyGyro = nil
-
-local function startFly()
-   local char = LocalPlayer.Character
-   if not char then return end
-   local hrp = char:FindFirstChild("HumanoidRootPart")
-   local hum = char:FindFirstChild("Humanoid")
-   if not hrp or not hum then return end
-
-   hum.PlatformStand = true
-
-   flyBodyVel = Instance.new("BodyVelocity")
-   flyBodyVel.Name = "js_FlyVel"
-   flyBodyVel.Velocity = Vector3.new(0, 0, 0)
-   flyBodyVel.MaxForce = Vector3.new(1e9, 1e9, 1e9)
-   flyBodyVel.Parent = hrp
-
-   flyBodyGyro = Instance.new("BodyGyro")
-   flyBodyGyro.Name = "js_FlyGyro"
-   flyBodyGyro.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
-   flyBodyGyro.P = 1e4
-   flyBodyGyro.CFrame = hrp.CFrame
-   flyBodyGyro.Parent = hrp
-
-   flyConnection = RunService.Heartbeat:Connect(function()
-      if not flyEnabled then return end
-      local c = LocalPlayer.Character
-      if not c then return end
-      local h = c:FindFirstChild("HumanoidRootPart")
-      if not h then return end
-
-      local vel = Vector3.new(0, 0, 0)
-      local camCF = Camera.CFrame
-
-      if UserInputService:IsKeyDown(Enum.KeyCode.W) then vel = vel + camCF.LookVector * flySpeed end
-      if UserInputService:IsKeyDown(Enum.KeyCode.S) then vel = vel - camCF.LookVector * flySpeed end
-      if UserInputService:IsKeyDown(Enum.KeyCode.A) then vel = vel - camCF.RightVector * flySpeed end
-      if UserInputService:IsKeyDown(Enum.KeyCode.D) then vel = vel + camCF.RightVector * flySpeed end
-      if UserInputService:IsKeyDown(Enum.KeyCode.Space) then vel = vel + Vector3.new(0, flySpeed, 0) end
-      if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then vel = vel - Vector3.new(0, flySpeed, 0) end
-
-      flyBodyVel.Velocity = vel
-      flyBodyGyro.CFrame = camCF
-   end)
-end
-
-local function stopFly()
-   flyEnabled = false
-   if flyConnection then flyConnection:Disconnect() flyConnection = nil end
-   if flyBodyVel then flyBodyVel:Destroy() flyBodyVel = nil end
-   if flyBodyGyro then flyBodyGyro:Destroy() flyBodyGyro = nil end
-   local char = LocalPlayer.Character
-   if not char then return end
-   local hum = char:FindFirstChild("Humanoid")
-   if hum then hum.PlatformStand = false end
-end
-
-UserInputService.InputBegan:Connect(function(input, gpe)
-   if gpe then return end
-   if input.KeyCode == flyKeybind then
-      flyEnabled = not flyEnabled
-      if flyEnabled then
-         startFly()
-         Rayfield:Notify({ Title = "Flight", Content = "Flying! WASD to move, Space/Shift up/down.", Duration = 3 })
-      else
-         stopFly()
-         Rayfield:Notify({ Title = "Flight", Content = "Flight disabled.", Duration = 3 })
-      end
-   end
-end)
-
--- =====================
--- SPIN FLING
--- =====================
-local spinEnabled = false
-local spinSpeed = 50
-local spinConnection = nil
-local spinFloatPos = nil
-
-local function startSpin()
-   local char = LocalPlayer.Character
-   if not char then return end
-   local hrp = char:FindFirstChild("HumanoidRootPart")
-   if not hrp then return end
-
-   spinFloatPos = hrp.Position.Y + 3
-
-   if hrp:FindFirstChild("js_SpinVel") then hrp:FindFirstChild("js_SpinVel"):Destroy() end
-   if hrp:FindFirstChild("js_SpinPos") then hrp:FindFirstChild("js_SpinPos"):Destroy() end
-
-   local bav = Instance.new("BodyAngularVelocity")
-   bav.Name = "js_SpinVel"
-   bav.AngularVelocity = Vector3.new(spinSpeed, spinSpeed, spinSpeed)
-   bav.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-   bav.Parent = hrp
-
-   local bp = Instance.new("BodyPosition")
-   bp.Name = "js_SpinPos"
-   bp.MaxForce = Vector3.new(0, math.huge, 0)
-   bp.P = 1e5
-   bp.D = 1e3
-   bp.Position = Vector3.new(hrp.Position.X, spinFloatPos, hrp.Position.Z)
-   bp.Parent = hrp
-
-   spinConnection = RunService.Heartbeat:Connect(function()
-      if not spinEnabled then return end
-      local c = LocalPlayer.Character
-      if not c then return end
-      local h = c:FindFirstChild("HumanoidRootPart")
-      if not h then return end
-
-      local bp2 = h:FindFirstChild("js_SpinPos")
-      if bp2 then
-         bp2.Position = Vector3.new(h.Position.X, spinFloatPos, h.Position.Z)
-      end
-
-      for _, player in pairs(Players:GetPlayers()) do
-         if player ~= LocalPlayer and player.Character then
-            local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
-            if targetHRP then
-               local dist = (h.Position - targetHRP.Position).Magnitude
-               if dist < 6 then
-                  local bv = Instance.new("BodyVelocity")
-                  bv.Velocity = (targetHRP.Position - h.Position).Unit * spinSpeed * 3 + Vector3.new(0, spinSpeed, 0)
-                  bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
-                  bv.Parent = targetHRP
-
-                  local ba = Instance.new("BodyAngularVelocity")
-                  ba.AngularVelocity = Vector3.new(math.random(-50,50), math.random(-50,50), math.random(-50,50))
-                  ba.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
-                  ba.Parent = targetHRP
-
-                  game:GetService("Debris"):AddItem(bv, 0.15)
-                  game:GetService("Debris"):AddItem(ba, 0.15)
-               end
-            end
-         end
-      end
-   end)
-end
-
-local function stopSpin()
-   if spinConnection then spinConnection:Disconnect() spinConnection = nil end
-   local char = LocalPlayer.Character
-   if not char then return end
-   local hrp = char:FindFirstChild("HumanoidRootPart")
-   if not hrp then return end
-   if hrp:FindFirstChild("js_SpinVel") then hrp:FindFirstChild("js_SpinVel"):Destroy() end
-   if hrp:FindFirstChild("js_SpinPos") then hrp:FindFirstChild("js_SpinPos"):Destroy() end
-end
-
--- =====================
--- TROLL LOGIC
--- =====================
-
--- follow player (shadow them constantly)
-local followEnabled = false
-local followTarget = nil
-local followConnection = nil
-
-local function startFollow(targetPlayer)
-   followTarget = targetPlayer
-   followConnection = RunService.Heartbeat:Connect(function()
-      if not followEnabled then return end
-      local char = LocalPlayer.Character
-      local targetChar = followTarget and followTarget.Character
-      if not char or not targetChar then return end
-      local hrp = char:FindFirstChild("HumanoidRootPart")
-      local targetHRP = targetChar:FindFirstChild("HumanoidRootPart")
-      if not hrp or not targetHRP then return end
-      local hum = char:FindFirstChild("Humanoid")
-      if hum then
-         hum:MoveTo(targetHRP.Position + targetHRP.CFrame.LookVector * -3)
-      end
-   end)
-end
-
-local function stopFollow()
-   followEnabled = false
-   if followConnection then followConnection:Disconnect() followConnection = nil end
-   followTarget = nil
-end
-
--- stare at player (force camera to look at them)
-local stareEnabled = false
-local stareTarget = nil
-local stareConnection = nil
-
-local function startStare(targetPlayer)
-   stareTarget = targetPlayer
-   stareConnection = RunService.RenderStepped:Connect(function()
-      if not stareEnabled or not stareTarget then return end
-      local targetChar = stareTarget.Character
-      if not targetChar then return end
-      local targetHRP = targetChar:FindFirstChild("HumanoidRootPart")
-      if not targetHRP then return end
-      local char = LocalPlayer.Character
-      if not char then return end
-      local hrp = char:FindFirstChild("HumanoidRootPart")
-      if not hrp then return end
-      -- rotate our HRP to face them (others see this)
-      hrp.CFrame = CFrame.new(hrp.Position, Vector3.new(targetHRP.Position.X, hrp.Position.Y, targetHRP.Position.Z))
-   end)
-end
-
-local function stopStare()
-   stareEnabled = false
-   if stareConnection then stareConnection:Disconnect() stareConnection = nil end
-   stareTarget = nil
-end
-
--- invisible (make char transparent locally + network ownership trick)
-local invisEnabled = false
-local originalTransparencies = {}
-
-local function setInvis(enabled)
-   local char = LocalPlayer.Character
-   if not char then return end
-   if enabled then
-      for _, part in pairs(char:GetDescendants()) do
-         if part:IsA("BasePart") or part:IsA("Decal") then
-            originalTransparencies[part] = part.Transparency
-            part.Transparency = 1
-         end
-      end
-   else
-      for part, trans in pairs(originalTransparencies) do
-         if part and part.Parent then
-            part.Transparency = trans
-         end
-      end
-      originalTransparencies = {}
-   end
-end
-
--- chat spam (local chat bubbles via TextChatService or legacy chat)
-local function spamChat(message, times)
-   local textChat = game:GetService("TextChatService")
-   local channel = nil
-   pcall(function()
-      channel = textChat.TextChannels:FindFirstChild("RBXGeneral")
-   end)
-   for i = 1, times do
-      pcall(function()
-         if channel then
-            channel:SendAsync(message)
-         else
-            -- fallback legacy
-            game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents") and
-            game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(message, "All")
-         end
-      end)
-      wait(0.5)
-   end
-end
-
--- tool spam (equip/unequip rapidly to make tool flicker for others)
-local toolSpamEnabled = false
-local toolSpamConnection = nil
-
-local function startToolSpam()
-   toolSpamConnection = RunService.Heartbeat:Connect(function()
-      if not toolSpamEnabled then return end
-      local char = LocalPlayer.Character
-      if not char then return end
-      local backpack = LocalPlayer:FindFirstChild("Backpack")
-      if not backpack then return end
-      local tool = backpack:FindFirstChildOfClass("Tool") or char:FindFirstChildOfClass("Tool")
-      if not tool then return end
-      if tool.Parent == char then
-         tool.Parent = backpack
-      else
-         tool.Parent = char
-      end
-      wait(0.05)
-   end)
-end
-
-local function stopToolSpam()
-   toolSpamEnabled = false
-   if toolSpamConnection then toolSpamConnection:Disconnect() toolSpamConnection = nil end
-   -- make sure tool ends up in backpack
-   local char = LocalPlayer.Character
-   if not char then return end
-   local tool = char:FindFirstChildOfClass("Tool")
-   if tool then tool.Parent = LocalPlayer:FindFirstChild("Backpack") end
-end
-
--- clicktp (teleport to wherever you click)
-local clickTpEnabled = false
-local clickTpConnection = nil
-
-local function startClickTp()
-   clickTpConnection = UserInputService.InputBegan:Connect(function(input, gpe)
-      if gpe or not clickTpEnabled then return end
-      if input.UserInputType == Enum.UserInputType.MouseButton1 then
-         local mouse = LocalPlayer:GetMouse()
-         local target = mouse.Hit
-         if target then
-            local char = LocalPlayer.Character
-            if char and char:FindFirstChild("HumanoidRootPart") then
-               char.HumanoidRootPart.CFrame = target * CFrame.new(0, 3, 0)
-            end
-         end
-      end
-   end)
-end
-
-local function stopClickTp()
-   clickTpEnabled = false
-   if clickTpConnection then clickTpConnection:Disconnect() clickTpConnection = nil end
-end
-
--- loop tp on target (keeps teleporting to them every second)
-local loopTpEnabled = false
-local loopTpTarget = nil
-local loopTpConnection = nil
-
-local function startLoopTp(targetPlayer)
-   loopTpTarget = targetPlayer
-   loopTpConnection = RunService.Heartbeat:Connect(function()
-      if not loopTpEnabled then return end
-      local char = LocalPlayer.Character
-      local targetChar = loopTpTarget and loopTpTarget.Character
-      if not char or not targetChar then return end
-      local hrp = char:FindFirstChild("HumanoidRootPart")
-      local targetHRP = targetChar:FindFirstChild("HumanoidRootPart")
-      if not hrp or not targetHRP then return end
-      hrp.CFrame = targetHRP.CFrame * CFrame.new(0, 0, -2)
-   end)
-end
-
-local function stopLoopTp()
-   loopTpEnabled = false
-   if loopTpConnection then loopTpConnection:Disconnect() loopTpConnection = nil end
-   loopTpTarget = nil
-end
-
--- fake lag (rapidly set velocity to 0 making movement janky for others to see)
-local fakeLagEnabled = false
-local fakeLagConnection = nil
-
-local function startFakeLag()
-   fakeLagConnection = RunService.Heartbeat:Connect(function()
-      if not fakeLagEnabled then return end
-      local char = LocalPlayer.Character
-      if not char then return end
-      local hrp = char:FindFirstChild("HumanoidRootPart")
-      if not hrp then return end
-      -- alternate between zeroing velocity rapidly = makes your character stutter on others screens
-      hrp.AssemblyLinearVelocity = Vector3.new(
-         math.random(-5, 5),
-         hrp.AssemblyLinearVelocity.Y,
-         math.random(-5, 5)
-      )
-   end)
-end
-
-local function stopFakeLag()
-   fakeLagEnabled = false
-   if fakeLagConnection then fakeLagConnection:Disconnect() fakeLagConnection = nil end
-end
-
--- =====================
--- RAINBOW + AIMBOT LOOP
--- =====================
-local hue = 0
-RunService.RenderStepped:Connect(function()
-   hue = (hue + 0.002) % 1
-   fovCircle.Color = Color3.fromHSV(hue, 1, 1)
-   fovCircle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
-   fovCircle.Radius = AimbotSettings.FOV
-   fovCircle.Visible = AimbotSettings.ShowFOV
-
-   if AimbotSettings.Enabled then
-      local target = getClosestPlayer()
-      if target then
-         local _, onScreen = Camera:WorldToViewportPoint(target.Position)
-         if onScreen then
-            local currentCFrame = Camera.CFrame
-            local targetCFrame = CFrame.new(currentCFrame.Position, target.Position)
-            Camera.CFrame = currentCFrame:Lerp(targetCFrame, AimbotSettings.Smoothness)
-
-            if AimbotSettings.TriggerBot then
-               local mouse = LocalPlayer:GetMouse()
-               local target2 = mouse.Target
-               if target2 and target2.Parent then
-                  local hitPlayer = Players:GetPlayerFromCharacter(target2.Parent)
-                  if hitPlayer and hitPlayer ~= LocalPlayer then
-                     local vui = game:GetService("VirtualInputManager")
-                     vui:SendMouseButtonEvent(0, 0, 0, true, game, 0)
-                     wait(0.05)
-                     vui:SendMouseButtonEvent(0, 0, 0, false, game, 0)
-                  end
-               end
-            end
-         end
-      end
-   end
-end)
-
--- =====================
--- AIMBOT TAB
--- =====================
-AimbotTab:CreateSection("Aimbot Settings")
-AimbotTab:CreateToggle({ Name = "Enable Aimbot", CurrentValue = false, Flag = "AimbotEnabled", Callback = function(v) AimbotSettings.Enabled = v end })
-AimbotTab:CreateToggle({ Name = "Show FOV Circle", CurrentValue = false, Flag = "ShowFOV", Callback = function(v) AimbotSettings.ShowFOV = v end })
-AimbotTab:CreateToggle({ Name = "Team Check", CurrentValue = false, Flag = "TeamCheck", Callback = function(v) AimbotSettings.TeamCheck = v end })
-AimbotTab:CreateToggle({ Name = "Visibility Check", CurrentValue = false, Flag = "VisCheck", Callback = function(v) AimbotSettings.VisibilityCheck = v end })
-AimbotTab:CreateToggle({ Name = "Trigger Bot", CurrentValue = false, Flag = "TriggerBot", Callback = function(v) AimbotSettings.TriggerBot = v end })
-AimbotTab:CreateSlider({ Name = "Smoothness", Range = {1,100}, Increment = 1, Suffix = "%", CurrentValue = 20, Flag = "AimbotSmooth", Callback = function(v) AimbotSettings.Smoothness = v/100 end })
-AimbotTab:CreateSlider({ Name = "FOV Size", Range = {10,500}, Increment = 5, Suffix = "px", CurrentValue = 150, Flag = "AimbotFOV", Callback = function(v) AimbotSettings.FOV = v end })
-AimbotTab:CreateDropdown({ Name = "Target Part", Options = {"Head","HumanoidRootPart","UpperTorso","Torso"}, CurrentOption = {"Head"}, Flag = "TargetPart", Callback = function(v) AimbotSettings.TargetPart = v[1] end })
-
--- =====================
--- ESP TAB
--- =====================
-ESPTab:CreateSection("Visuals")
-ESPTab:CreateToggle({ Name = "Player ESP", CurrentValue = false, Flag = "PlayerESP", Callback = function(v)
-   ESPEnabled = v
-   if v then for _, p in pairs(Players:GetPlayers()) do createESP(p) end
-   else for _, p in pairs(Players:GetPlayers()) do removeESP(p) end end
-end })
-ESPTab:CreateToggle({ Name = "Tracers", CurrentValue = false, Flag = "Tracers", Callback = function(v) TracerEnabled = v end })
-ESPTab:CreateToggle({ Name = "Name Tags", CurrentValue = false, Flag = "NameTags", Callback = function(v) NameTagEnabled = v end })
-ESPTab:CreateToggle({ Name = "Show Distance", CurrentValue = false, Flag = "ShowDistance", Callback = function(v) DistanceEnabled = v end })
-ESPTab:CreateColorPicker({ Name = "ESP Color", Color = Color3.fromRGB(255,0,0), Flag = "ESPColor", Callback = function(v) ESPColor = v end })
-
--- =====================
--- TELEPORT TAB
--- =====================
-TeleportTab:CreateSection("Teleport")
-TeleportTab:CreateButton({ Name = "Teleport to Spawn", Callback = function()
-   local char = LocalPlayer.Character
-   if char then char.HumanoidRootPart.CFrame = CFrame.new(0,5,0) end
-   Rayfield:Notify({ Title = "Teleported", Content = "Teleported to Spawn!", Duration = 3 })
-end })
-TeleportTab:CreateButton({ Name = "Teleport to Nearest Player", Callback = function()
-   for _, player in pairs(Players:GetPlayers()) do
-      if player ~= LocalPlayer and player.Character then
-         LocalPlayer.Character.HumanoidRootPart.CFrame = player.Character.HumanoidRootPart.CFrame
-         break
-      end
-   end
-end })
-TeleportTab:CreateButton({ Name = "Teleport to Random Player", Callback = function()
-   local plrs = {}
-   for _, player in pairs(Players:GetPlayers()) do
-      if player ~= LocalPlayer and player.Character then table.insert(plrs, player) end
-   end
-   if #plrs > 0 then
-      local r = plrs[math.random(1,#plrs)]
-      LocalPlayer.Character.HumanoidRootPart.CFrame = r.Character.HumanoidRootPart.CFrame
-      Rayfield:Notify({ Title = "Teleported", Content = "Teleported to "..r.Name.."!", Duration = 3 })
-   else
-      Rayfield:Notify({ Title = "Error", Content = "No other players found!", Duration = 3 })
-   end
-end })
-TeleportTab:CreateInput({ Name = "Teleport to Player", PlaceholderText = "Player Name", RemoveTextAfterFocusLost = false, Flag = "TeleportPlayer", Callback = function(Text)
-   local target = Players:FindFirstChild(Text)
-   if target and target.Character then
-      LocalPlayer.Character.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame
-      Rayfield:Notify({ Title = "Teleported", Content = "Teleported to "..Text, Duration = 3 })
-   else
-      Rayfield:Notify({ Title = "Error", Content = "Player not found!", Duration = 3 })
-   end
-end })
-
--- =====================
--- MISC TAB
--- =====================
-MiscTab:CreateSection("Misc Features")
-MiscTab:CreateToggle({ Name = "No Clip", CurrentValue = false, Flag = "NoClip", Callback = function(v)
-   noClipEnabled = v
-   if not v and LocalPlayer.Character then
-      for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
-         if part:IsA("BasePart") then part.CanCollide = true end
-      end
-   end
-end })
-MiscTab:CreateToggle({ Name = "Infinite Jump", CurrentValue = false, Flag = "InfiniteJump", Callback = function(v)
-   _G.InfiniteJump = v
-   if v then
-      UserInputService.JumpRequest:Connect(function()
-         if _G.InfiniteJump then LocalPlayer.Character.Humanoid:ChangeState("Jumping") end
-      end)
-   end
-end })
-MiscTab:CreateToggle({ Name = "Anti AFK", CurrentValue = false, Flag = "AntiAFK", Callback = function(v)
-   if v then
-      local vu = game:GetService("VirtualUser")
-      LocalPlayer.Idled:Connect(function()
-         vu:Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
-         wait(1)
-         vu:Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
-      end)
-   end
-end })
-MiscTab:CreateToggle({ Name = "Anti Fling", CurrentValue = false, Flag = "AntiFling", Callback = function(v)
-   antiFlingEnabled = v
-   if v then startAntiFling() Rayfield:Notify({ Title = "Anti Fling", Content = "Protected from flings.", Duration = 3 })
-   else stopAntiFling() end
-end })
-
-MiscTab:CreateSection("Fling")
-MiscTab:CreateInput({ Name = "Fling Player", PlaceholderText = "Player Name", RemoveTextAfterFocusLost = false, Flag = "FlingTarget", Callback = function(Text)
-   local target = Players:FindFirstChild(Text)
-   if target then flingPlayer(target) Rayfield:Notify({ Title = "Flung!", Content = "Flung "..Text, Duration = 3 })
-   else Rayfield:Notify({ Title = "Error", Content = "Player not found!", Duration = 3 }) end
-end })
-MiscTab:CreateButton({ Name = "Fling Nearest Player", Callback = function()
-   local nearest, shortestDist = nil, math.huge
-   local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-   if not hrp then return end
-   for _, player in pairs(Players:GetPlayers()) do
-      if player ~= LocalPlayer and player.Character then
-         local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
-         if targetHRP then
-            local dist = (hrp.Position - targetHRP.Position).Magnitude
-            if dist < shortestDist then shortestDist = dist nearest = player end
-         end
-      end
-   end
-   if nearest then flingPlayer(nearest) Rayfield:Notify({ Title = "Flung!", Content = "Flung "..nearest.Name, Duration = 3 })
-   else Rayfield:Notify({ Title = "Error", Content = "No players found!", Duration = 3 }) end
-end })
-
-MiscTab:CreateSection("Flight")
-MiscTab:CreateToggle({ Name = "Enable Flight", CurrentValue = false, Flag = "FlightEnabled", Callback = function(v)
-   if v then flyEnabled = true startFly() Rayfield:Notify({ Title = "Flight", Content = "Press "..tostring(flyKeybind.Name).." to toggle.", Duration = 5 })
-   else stopFly() end
-end })
-MiscTab:CreateSlider({ Name = "Flight Speed", Range = {10,300}, Increment = 5, Suffix = "spd", CurrentValue = 50, Flag = "FlySpeed", Callback = function(v) flySpeed = v end })
-MiscTab:CreateDropdown({ Name = "Flight Keybind", Options = {"F","G","H","J","K","L","Z","X","C","V","B","N","M"}, CurrentOption = {"F"}, Flag = "FlyKeybind", Callback = function(v)
-   flyKeybind = Enum.KeyCode[v[1]]
-   Rayfield:Notify({ Title = "Keybind Set", Content = "Flight keybind set to "..v[1], Duration = 3 })
-end })
-
-MiscTab:CreateSection("Spin Fling")
-MiscTab:CreateToggle({ Name = "Spin Fling", CurrentValue = false, Flag = "SpinFling", Callback = function(v)
-   spinEnabled = v
-   if v then startSpin() Rayfield:Notify({ Title = "Spin Fling", Content = "Walk into players to fling them.", Duration = 4 })
-   else stopSpin() end
-end })
-MiscTab:CreateSlider({ Name = "Spin Speed", Range = {10,500}, Increment = 5, Suffix = "spd", CurrentValue = 50, Flag = "SpinSpeed", Callback = function(v)
-   spinSpeed = v
-   if spinEnabled then stopSpin() startSpin() end
-end })
-
-MiscTab:CreateSection("Movement")
-MiscTab:CreateSlider({ Name = "Walk Speed", Range = {16,500}, Increment = 1, Suffix = "Speed", CurrentValue = 16, Flag = "WalkSpeed", Callback = function(v) LocalPlayer.Character.Humanoid.WalkSpeed = v end })
-MiscTab:CreateSlider({ Name = "Jump Power", Range = {50,500}, Increment = 1, Suffix = "Power", CurrentValue = 50, Flag = "JumpPower", Callback = function(v) LocalPlayer.Character.Humanoid.JumpPower = v end })
-
-MiscTab:CreateSection("Game")
-MiscTab:CreateButton({ Name = "Rejoin Game", Callback = function()
-   game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
-end })
-MiscTab:CreateButton({ Name = "Copy Game ID", Callback = function()
-   setclipboard(tostring(game.PlaceId))
-   Rayfield:Notify({ Title = "Copied!", Content = "Game ID: "..tostring(game.PlaceId), Duration = 3 })
-end })
-
--- =====================
--- TROLL TAB
--- =====================
-TrollTab:CreateSection("Follow")
-
-TrollTab:CreateInput({
-   Name = "Follow Player",
-   PlaceholderText = "Player Name",
-   RemoveTextAfterFocusLost = false,
-   Flag = "FollowTarget",
-   Callback = function(Text)
-      local target = Players:FindFirstChild(Text)
-      if target then
-         followEnabled = true
-         startFollow(target)
-         Rayfield:Notify({ Title = "Following", Content = "Now following "..Text, Duration = 3 })
-      else
-         Rayfield:Notify({ Title = "Error", Content = "Player not found!", Duration = 3 })
-      end
-   end,
-})
-
-TrollTab:CreateButton({
-   Name = "Stop Following",
-   Callback = function()
-      stopFollow()
-      Rayfield:Notify({ Title = "Stopped", Content = "No longer following anyone.", Duration = 3 })
-   end,
-})
-
-TrollTab:CreateSection("Stare")
-
-TrollTab:CreateInput({
-   Name = "Stare at Player",
-   PlaceholderText = "Player Name",
-   RemoveTextAfterFocusLost = false,
-   Flag = "StareTarget",
-   Callback = function(Text)
-      local target = Players:FindFirstChild(Text)
-      if target then
-         stareEnabled = true
-         startStare(target)
-         Rayfield:Notify({ Title = "Staring", Content = "Staring at "..Text.." (others can see)", Duration = 3 })
-      else
-         Rayfield:Notify({ Title = "Error", Content = "Player not found!", Duration = 3 })
-      end
-   end,
-})
-
-TrollTab:CreateButton({
-   Name = "Stop Staring",
-   Callback = function()
-      stopStare()
-      Rayfield:Notify({ Title = "Stopped", Content = "Stopped staring.", Duration = 3 })
-   end,
-})
-
-TrollTab:CreateSection("Visibility")
-
-TrollTab:CreateToggle({
-   Name = "Invisible (Local)",
-   CurrentValue = false,
-   Flag = "Invisible",
-   Callback = function(Value)
-      invisEnabled = Value
-      setInvis(Value)
-      Rayfield:Notify({ Title = "Invisible", Content = Value and "You are now invisible locally." or "Visibility restored.", Duration = 3 })
-   end,
-})
-
-TrollTab:CreateSection("Loop TP")
-
-TrollTab:CreateInput({
-   Name = "Loop TP to Player",
-   PlaceholderText = "Player Name",
-   RemoveTextAfterFocusLost = false,
-   Flag = "LoopTpTarget",
-   Callback = function(Text)
-      local target = Players:FindFirstChild(Text)
-      if target then
-         loopTpEnabled = true
-         startLoopTp(target)
-         Rayfield:Notify({ Title = "Loop TP", Content = "Constantly teleporting to "..Text, Duration = 3 })
-      else
-         Rayfield:Notify({ Title = "Error", Content = "Player not found!", Duration = 3 })
-      end
-   end,
-})
-
-TrollTab:CreateButton({
-   Name = "Stop Loop TP",
-   Callback = function()
-      stopLoopTp()
-      Rayfield:Notify({ Title = "Stopped", Content = "Loop TP disabled.", Duration = 3 })
-   end,
-})
-
-TrollTab:CreateSection("Click TP")
-
-TrollTab:CreateToggle({
-   Name = "Click to Teleport",
-   CurrentValue = false,
-   Flag = "ClickTp",
-   Callback = function(Value)
-      clickTpEnabled = Value
-      if Value then
-         startClickTp()
-         Rayfield:Notify({ Title = "Click TP", Content = "Click anywhere to teleport there.", Duration = 3 })
-      else
-         stopClickTp()
-      end
-   end,
-})
-
-TrollTab:CreateSection("Tool Spam")
-
-TrollTab:CreateToggle({
-   Name = "Tool Spam",
-   CurrentValue = false,
-   Flag = "ToolSpam",
-   Callback = function(Value)
-      toolSpamEnabled = Value
-      if Value then
-         startToolSpam()
-         Rayfield:Notify({ Title = "Tool Spam", Content = "Rapidly equipping/unequipping tool.", Duration = 3 })
-      else
-         stopToolSpam()
-      end
-   end,
-})
-
-TrollTab:CreateSection("Fake Lag")
-
-TrollTab:CreateToggle({
-   Name = "Fake Lag",
-   CurrentValue = false,
-   Flag = "FakeLag",
-   Callback = function(Value)
-      fakeLagEnabled = Value
-      if Value then
-         startFakeLag()
-         Rayfield:Notify({ Title = "Fake Lag", Content = "You now appear laggy to others.", Duration = 3 })
-      else
-         stopFakeLag()
-         Rayfield:Notify({ Title = "Fake Lag", Content = "Fake lag disabled.", Duration = 3 })
-      end
-   end,
-})
-
-TrollTab:CreateSection("Chat")
-
-TrollTab:CreateInput({
-   Name = "Chat Spam",
-   PlaceholderText = "Message to spam",
-   RemoveTextAfterFocusLost = false,
-   Flag = "ChatSpam",
-   Callback = function(Text)
-      if Text ~= "" then
-         Rayfield:Notify({ Title = "Spamming", Content = "Sending 5x: "..Text, Duration = 3 })
-         spamChat(Text, 5)
-      end
-   end,
-})
-
-TrollTab:CreateSection("Freeze")
-
-TrollTab:CreateInput({
-   Name = "Freeze Player",
-   PlaceholderText = "Player Name",
-   RemoveTextAfterFocusLost = false,
-   Flag = "FreezeTarget",
-   Callback = function(Text)
-      local target = Players:FindFirstChild(Text)
-      if not target or not target.Character then
-         Rayfield:Notify({ Title = "Error", Content = "Player not found!", Duration = 3 })
-         return
-      end
-      local targetHRP = target.Character:FindFirstChild("HumanoidRootPart")
-      if not targetHRP then return end
-      -- anchor them via BodyPosition locked to current spot
-      local bp = Instance.new("BodyPosition")
-      bp.Name = "js_Freeze"
-      bp.MaxForce = Vector3.new(1e9, 1e9, 1e9)
-      bp.P = 1e9
-      bp.D = 1e4
-      bp.Position = targetHRP.Position
-      bp.Parent = targetHRP
-      game:GetService("Debris"):AddItem(bp, 5)
-      Rayfield:Notify({ Title = "Frozen", Content = Text.." frozen for 5 seconds.", Duration = 3 })
-   end,
-})
-
--- =====================
--- AVATAR TAB
--- =====================
-local equippedAccessories = {}
-local currentEmoteTrack = nil
-
-local function searchCatalog(query, assetType)
-   local url = "https://catalog.roblox.com/v1/search/items?category=Accessories&keyword=" .. game:GetService("HttpService"):UrlEncode(query) .. "&limit=10&salesTypeFilter=1"
-   if assetType == "Emote" then
-      url = "https://catalog.roblox.com/v1/search/items?category=Emotes&keyword=" .. game:GetService("HttpService"):UrlEncode(query) .. "&limit=10&salesTypeFilter=1"
-   end
-   local success, result = pcall(function() return game:HttpGet(url) end)
-   if not success then return nil end
-   local parsed = game:GetService("HttpService"):JSONDecode(result)
-   return parsed and parsed.data or nil
-end
-
-local function equipAccessory(assetId)
-   local char = LocalPlayer.Character
-   if not char then return false end
-   local success, model = pcall(function() return InsertService:LoadAsset(assetId) end)
-   if not success or not model then return false end
-   local accessory = model:FindFirstChildOfClass("Accessory")
-   if not accessory then model:Destroy() return false end
-   accessory.Parent = char
-   table.insert(equippedAccessories, accessory)
-   model:Destroy()
-   return true
-end
-
-local function clearAccessories()
-   for _, acc in pairs(equippedAccessories) do
-      if acc and acc.Parent then acc:Destroy() end
-   end
-   equippedAccessories = {}
-end
-
-local function playEmote(animId)
-   local char = LocalPlayer.Character
-   if not char then return false end
-   local hum = char:FindFirstChild("Humanoid")
-   if not hum then return false end
-   if currentEmoteTrack then pcall(function() currentEmoteTrack:Stop() end) currentEmoteTrack = nil end
-   local animator = hum:FindFirstChild("Animator") or hum:FindFirstChildOfClass("Animator")
-   if not animator then return false end
-   local anim = Instance.new("Animation")
-   anim.AnimationId = "rbxassetid://" .. tostring(animId)
-   local success, track = pcall(function() return animator:LoadAnimation(anim) end)
-   if not success or not track then return false end
-   track:Play()
-   currentEmoteTrack = track
-   return true
-end
-
-AvatarTab:CreateSection("Accessory Search")
-AvatarTab:CreateParagraph({ Title = "How to use", Content = "Search for accessories by name. Results pop up as notifications with their IDs. Paste the ID into the equip field below." })
-AvatarTab:CreateInput({ Name = "Search Accessories", PlaceholderText = "e.g. Dominus, Korblox...", RemoveTextAfterFocusLost = false, Flag = "AccessorySearch", Callback = function(Text)
-   Rayfield:Notify({ Title = "Searching...", Content = "Looking up: "..Text, Duration = 2 })
-   local results = searchCatalog(Text, "Accessory")
-   if not results or #results == 0 then
-      Rayfield:Notify({ Title = "No Results", Content = "Nothing found for: "..Text, Duration = 3 })
-      return
-   end
-   for i = 1, math.min(5, #results) do
-      local item = results[i]
-      Rayfield:Notify({ Title = item.name or "Unknown", Content = "Asset ID: "..tostring(item.id or "?").." — paste into Equip field", Duration = 6 })
-      wait(0.3)
-   end
-end })
-AvatarTab:CreateInput({ Name = "Equip Accessory by ID", PlaceholderText = "Paste Asset ID here", RemoveTextAfterFocusLost = false, Flag = "EquipAccessory", Callback = function(Text)
-   local id = tonumber(Text)
-   if not id then Rayfield:Notify({ Title = "Error", Content = "Invalid asset ID.", Duration = 3 }) return end
-   local success = equipAccessory(id)
-   if success then Rayfield:Notify({ Title = "Equipped!", Content = "Accessory loaded locally.", Duration = 3 })
-   else Rayfield:Notify({ Title = "Failed", Content = "Could not equip. Check ID or game permissions.", Duration = 4 }) end
-end })
-AvatarTab:CreateButton({ Name = "Clear All Accessories", Callback = function()
-   clearAccessories()
-   Rayfield:Notify({ Title = "Cleared", Content = "All local accessories removed.", Duration = 3 })
-end })
-
-AvatarTab:CreateSection("Emotes")
-AvatarTab:CreateParagraph({ Title = "Default Emote IDs", Content = "Dance: 507771019 | Wave: 507770239 | Point: 507770453 | Cheer: 507770677 | Laugh: 507770818 | Dance2: 507776043 | Dance3: 507776965 | Salute: 3360689775" })
-AvatarTab:CreateDropdown({ Name = "Quick Emotes", Options = {"Dance","Wave","Point","Cheer","Laugh","Dance2","Dance3","Salute"}, CurrentOption = {"Wave"}, Flag = "QuickEmote", Callback = function(Option)
-   local emoteIds = { Dance=507771019, Wave=507770239, Point=507770453, Cheer=507770677, Laugh=507770818, Dance2=507776043, Dance3=507776965, Salute=3360689775 }
-   local id = emoteIds[Option[1]]
-   if id then
-      local success = playEmote(id)
-      if success then Rayfield:Notify({ Title = "Emote", Content = "Playing "..Option[1], Duration = 3 })
-      else Rayfield:Notify({ Title = "Failed", Content = "Could not play emote.", Duration = 3 }) end
-   end
-end })
-AvatarTab:CreateInput({ Name = "Play Emote by Animation ID", PlaceholderText = "e.g. 507771019", RemoveTextAfterFocusLost = false, Flag = "EmoteID", Callback = function(Text)
-   local id = tonumber(Text)
-   if not id then Rayfield:Notify({ Title = "Error", Content = "Invalid animation ID.", Duration = 3 }) return end
-   local success = playEmote(id)
-   if success then Rayfield:Notify({ Title = "Playing Emote", Content = "Animation "..Text.." started.", Duration = 3 })
-   else Rayfield:Notify({ Title = "Failed", Content = "Could not play animation.", Duration = 3 }) end
-end })
-AvatarTab:CreateButton({ Name = "Stop Current Emote", Callback = function()
-   if currentEmoteTrack then
-      pcall(function() currentEmoteTrack:Stop() end)
-      currentEmoteTrack = nil
-      Rayfield:Notify({ Title = "Stopped", Content = "Emote stopped.", Duration = 3 })
-   else
-      Rayfield:Notify({ Title = "Nothing Playing", Content = "No active emote to stop.", Duration = 3 })
-   end
-end })
-
-AvatarTab:CreateSection("Emote Search")
-AvatarTab:CreateInput({ Name = "Search Emotes", PlaceholderText = "e.g. Robot, Floss...", RemoveTextAfterFocusLost = false, Flag = "EmoteSearch", Callback = function(Text)
-   local results = searchCatalog(Text, "Emote")
-   if not results or #results == 0 then
-      Rayfield:Notify({ Title = "No Results", Content = "Nothing found for: "..Text, Duration = 3 })
-      return
-   end
-   for i = 1, math.min(5, #results) do
-      local item = results[i]
-      Rayfield:Notify({ Title = item.name or "Unknown", Content = "Asset ID: "..tostring(item.id or "?").." — paste into Play Emote field", Duration = 6 })
-      wait(0.3)
-   end
-end })
-
--- =====================
--- SETTINGS TAB
--- =====================
-SettingsTab:CreateSection("UI Settings")
-SettingsTab:CreateDropdown({ Name = "UI Theme", Options = {"Default","Amethyst","Ocean","Fuchsia","Light","DarkBlue","Aqua","Green","Red","Pink"}, CurrentOption = {_G.AcesHubTheme or "Amethyst"}, Flag = "UITheme", Callback = function(Option)
-   _G.AcesHubTheme = Option[1]
-   Rayfield:Notify({ Title = "Theme Changed", Content = "Re-execute to apply "..Option[1].."!", Duration = 4 })
-end })
-SettingsTab:CreateButton({ Name = "Destroy GUI", Callback = function()
-   fovCircle:Remove()
-   stopSpin() stopFly() stopAntiFling() stopFollow() stopStare() stopLoopTp() stopClickTp() stopToolSpam() stopFakeLag()
-   clearAccessories()
-   if currentEmoteTrack then pcall(function() currentEmoteTrack:Stop() end) end
-   for _, player in pairs(Players:GetPlayers()) do removeESP(player) end
-   Rayfield:Destroy()
-end })
-SettingsTab:CreateButton({ Name = "Save Config", Callback = function()
-   Rayfield:SaveConfiguration()
-   Rayfield:Notify({ Title = "Saved", Content = "Config saved successfully!", Duration = 3 })
-end })
-
--- =====================
--- CHANGELOG TAB
--- =====================
-ChangelogTab:CreateSection("v1.9 — Troll Tab")
-ChangelogTab:CreateParagraph({ Title = "What's New", Content = "Added full Troll tab with FE-compatible features: Follow Player (shadows target using MoveTo), Stare (rotates your HRP to face them, others see it), Invisible (local transparency), Loop TP (constantly teleports to target), Click TP (click anywhere to tp), Tool Spam (flickers tool on/off), Fake Lag (stutters your character on others screens), Chat Spam, Freeze Player (BodyPosition for 5s)." })
-
-ChangelogTab:CreateSection("v1.8 — Avatar Tab")
-ChangelogTab:CreateParagraph({ Title = "What's New", Content = "Added Avatar tab with Roblox catalog accessory search, equip by asset ID, clear accessories, quick emote dropdown, play emote by ID, stop emote, emote catalog search." })
-
-ChangelogTab:CreateSection("v1.7 — Changelog Added")
-ChangelogTab:CreateParagraph({ Title = "What's New", Content = "Added changelog tab so you can track every update. Each version gets its own section." })
-
-ChangelogTab:CreateSection("v1.6 — Fling Overhaul")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "Teleports behind target before firing. 0.05s physics settle. Randomized horizontal (300-500) and vertical (250-400) force. Dominant axis spin. Health check. Debris timer 0.3s. Self reset uses current pos offset." })
-
-ChangelogTab:CreateSection("v1.5 — Flight + Hover Fix")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "Full flight with WASD + Space/Shift, speed slider, keybind dropdown. Spin hover fixed with BodyPosition locked on Y only." })
-
-ChangelogTab:CreateSection("v1.4 — Spin Fling + Anti Fling")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "Spin Fling on all 3 axes, walk into players to launch them. Anti Fling kills external BodyVelocity/BodyForce." })
-
-ChangelogTab:CreateSection("v1.3 — ESP Overhaul")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "Drawing API ESP. Tracers from HRP. Name Tags. Distance in km. Color picker. Auto-removes on leave." })
-
-ChangelogTab:CreateSection("v1.2 — Teleport + Misc")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "Teleport to Spawn/Nearest/Random/by name. No Clip fixed. Infinite Jump. Anti AFK. Walk Speed. Jump Power. Rejoin. Copy Game ID." })
-
-ChangelogTab:CreateSection("v1.1 — Aimbot")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "Universal aimbot with rainbow FOV, smoothness, FOV size, target part, team check, visibility check, trigger bot." })
-
-ChangelogTab:CreateSection("v1.0 — Initial Release")
-ChangelogTab:CreateParagraph({ Title = "Changes", Content = "js_ace's Hub launched. 10 themes, persists between re-executes. Settings tab." })
-
-Rayfield:LoadConfiguration()
+local function N(t,c) R:Notify({Title=t,Content=c,Duration=3}) end
+local function getP(n) return P:FindFirstChild(n) end
+AT:CreateSection("Aimbot")
+AT:CreateToggle({Name="Enable Aimbot",CurrentValue=false,Flag="AimE",Callback=function(v) AS.Enabled=v end})
+AT:CreateToggle({Name="Show FOV Circle",CurrentValue=false,Flag="AimF",Callback=function(v) AS.ShowFOV=v end})
+AT:CreateToggle({Name="Team Check",CurrentValue=false,Flag="AimTC",Callback=function(v) AS.TeamCheck=v end})
+AT:CreateToggle({Name="Visibility Check",CurrentValue=false,Flag="AimVC",Callback=function(v) AS.VisibilityCheck=v end})
+AT:CreateToggle({Name="Trigger Bot",CurrentValue=false,Flag="AimTB",Callback=function(v) AS.TriggerBot=v end})
+AT:CreateSlider({Name="Smoothness",Range={1,100},Increment=1,Suffix="%",CurrentValue=20,Flag="AimSm",Callback=function(v) AS.Smoothness=v/100 end})
+AT:CreateSlider({Name="FOV Size",Range={10,500},Increment=5,Suffix="px",CurrentValue=150,Flag="AimFV",Callback=function(v) AS.FOV=v end})
+AT:CreateDropdown({Name="Target Part",Options={"Head","HumanoidRootPart","UpperTorso","Torso"},CurrentOption={"Head"},Flag="AimTP",Callback=function(v) AS.TargetPart=v[1] end})
+ET:CreateSection("Visuals")
+ET:CreateToggle({Name="Player ESP",CurrentValue=false,Flag="ESPE",Callback=function(v) EE=v if v then for _,p in pairs(P:GetPlayers()) do cESP(p) end else for _,p in pairs(P:GetPlayers()) do rESP(p) end end end})
+ET:CreateToggle({Name="Tracers",CurrentValue=false,Flag="ESPT",Callback=function(v) TrE=v end})
+ET:CreateToggle({Name="Name Tags",CurrentValue=false,Flag="ESPN",Callback=function(v) NE=v end})
+ET:CreateToggle({Name="Show Distance",CurrentValue=false,Flag="ESPD",Callback=function(v) DE=v end})
+ET:CreateColorPicker({Name="ESP Color",Color=Color3.fromRGB(255,0,0),Flag="ESPC",Callback=function(v) EC=v end})
+TT:CreateSection("Teleport")
+TT:CreateButton({Name="Teleport to Spawn",Callback=function() local c=LP.Character if c then c.HumanoidRootPart.CFrame=CFrame.new(0,5,0) end N("Teleported","To Spawn!") end})
+TT:CreateButton({Name="Teleport to Nearest",Callback=function() for _,p in pairs(P:GetPlayers()) do if p~=LP and p.Character then LP.Character.HumanoidRootPart.CFrame=p.Character.HumanoidRootPart.CFrame break end end end})
+TT:CreateButton({Name="Teleport to Random",Callback=function() local pl={} for _,p in pairs(P:GetPlayers()) do if p~=LP and p.Character then table.insert(pl,p) end end if #pl>0 then local r=pl[math.random(1,#pl)] LP.Character.HumanoidRootPart.CFrame=r.Character.HumanoidRootPart.CFrame N("Teleported","To "..r.Name) else N("Error","No players!") end end})
+TT:CreateInput({Name="Teleport to Player",PlaceholderText="Name",RemoveTextAfterFocusLost=false,Flag="TpP",Callback=function(t) local p=getP(t) if p and p.Character then LP.Character.HumanoidRootPart.CFrame=p.Character.HumanoidRootPart.CFrame N("Teleported","To "..t) else N("Error","Not found!") end end})
+MT:CreateSection("Misc")
+MT:CreateToggle({Name="No Clip",CurrentValue=false,Flag="NC",Callback=function(v) NC=v if not v and LP.Character then for _,p in pairs(LP.Character:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide=true end end end end})
+MT:CreateToggle({Name="Infinite Jump",CurrentValue=false,Flag="IJ",Callback=function(v) _G.IJ=v if v then UIS.JumpRequest:Connect(function() if _G.IJ then LP.Character.Humanoid:ChangeState("Jumping") end end) end end})
+MT:CreateToggle({Name="Anti AFK",CurrentValue=false,Flag="AAFK",Callback=function(v) if v then local vu=game:GetService("VirtualUser") LP.Idled:Connect(function() vu:Button2Down(Vector2.zero,Cam.CFrame) wait(1) vu:Button2Up(Vector2.zero,Cam.CFrame) end) end end})
+MT:CreateToggle({Name="Anti Fling",CurrentValue=false,Flag="AFl",Callback=function(v) AF=v if v then sAF() N("Anti Fling","Protected!") else stAF() end end})
+MT:CreateSection("Fling")
+MT:CreateInput({Name="Fling Player",PlaceholderText="Name",RemoveTextAfterFocusLost=false,Flag="FlP",Callback=function(t) local p=getP(t) if p then fling(p) N("Flung!",t) else N("Error","Not found!") end end})
+MT:CreateButton({Name="Fling Nearest",Callback=function() local nr,sd=nil,math.huge local h=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") if not h then return end for _,p in pairs(P:GetPlayers()) do if p~=LP and p.Character then local th=p.Character:FindFirstChild("HumanoidRootPart") if th then local d=(h.Position-th.Position).Magnitude if d<sd then sd=d nr=p end end end end if nr then fling(nr) N("Flung!",nr.Name) else N("Error","No players!") end end})
+MT:CreateSection("Flight")
+MT:CreateToggle({Name="Enable Flight",CurrentValue=false,Flag="FlE",Callback=function(v) if v then FE=true sFly() N("Flight","Press "..FK.Name.." to toggle") else stFly() end end})
+MT:CreateSlider({Name="Flight Speed",Range={10,300},Increment=5,Suffix="spd",CurrentValue=50,Flag="FlS",Callback=function(v) FS=v end})
+MT:CreateDropdown({Name="Flight Keybind",Options={"F","G","H","J","K","L","Z","X","C","V","B","N","M"},CurrentOption={"F"},Flag="FlK",Callback=function(v) FK=Enum.KeyCode[v[1]] N("Keybind","Set to "..v[1]) end})
+MT:CreateSection("Spin Fling")
+MT:CreateToggle({Name="Spin Fling",CurrentValue=false,Flag="SpF",Callback=function(v) SpE=v if v then sSpin() N("Spin Fling","Walk into players!") else stSpin() end end})
+MT:CreateSlider({Name="Spin Speed",Range={10,500},Increment=5,Suffix="spd",CurrentValue=50,Flag="SpS",Callback=function(v) SpS=v if SpE then stSpin() sSpin() end end})
+MT:CreateSection("Movement")
+MT:CreateSlider({Name="Walk Speed",Range={16,500},Increment=1,Suffix="spd",CurrentValue=16,Flag="WS",Callback=function(v) LP.Character.Humanoid.WalkSpeed=v end})
+MT:CreateSlider({Name="Jump Power",Range={50,500},Increment=1,Suffix="pow",CurrentValue=50,Flag="JP",Callback=function(v) LP.Character.Humanoid.JumpPower=v end})
+MT:CreateSection("Game")
+MT:CreateButton({Name="Rejoin",Callback=function() game:GetService("TeleportService"):Teleport(game.PlaceId,LP) end})
+MT:CreateButton({Name="Copy Game ID",Callback=function() setclipboard(tostring(game.PlaceId)) N("Copied!","ID: "..game.PlaceId) end})
+TrT:CreateSection("Follow")
+TrT:CreateInput({Name="Follow Player",PlaceholderText="Name",RemoveTextAfterFocusLost=false,Flag="FlwP",Callback=function(t) local p=getP(t) if p then FlwE=true sFlw(p) N("Following",t) else N("Error","Not found!") end end})
+TrT:CreateButton({Name="Stop Following",Callback=function() stFlw() N("Stopped","No longer following.") end})
+TrT:CreateSection("Stare")
+TrT:CreateInput({Name="Stare at Player",PlaceholderText="Name",RemoveTextAfterFocusLost=false,Flag="StP",Callback=function(t) local p=getP(t) if p then StE=true sSt(p) N("Staring",t) else N("Error","Not found!") end end})
+TrT:CreateButton({Name="Stop Staring",Callback=function() stSt() N("Stopped","Stopped staring.") end})
+TrT:CreateSection("Visibility")
+TrT:CreateToggle({Name="Invisible (Local)",CurrentValue=false,Flag="Inv",Callback=function(v) InvE=v setInv(v) N("Invisible",v and"You are invisible."or"Visible again.") end})
+TrT:CreateSection("Loop TP")
+TrT:CreateInput({Name="Loop TP to Player",PlaceholderText="Name",RemoveTextAfterFocusLost=false,Flag="LTP",Callback=function(t) local p=getP(t) if p then LTE=true sLT(p) N("Loop TP","Locked onto "..t) else N("Error","Not found!") end end})
+TrT:CreateButton({Name="Stop Loop TP",Callback=function() stLT() N("Stopped","Loop TP off.") end})
+TrT:CreateSection("Click TP")
+TrT:CreateToggle({Name="Click to Teleport",CurrentValue=false,Flag="CTP",Callback=function(v) CTE=v if v then sCT() N("Click TP","Click anywhere!") else stCT() end end})
+TrT:CreateSection("Tool Spam")
+TrT:CreateToggle({Name="Tool Spam",CurrentValue=false,Flag="TSp",Callback=function(v) TSE=v if v then sTSp() N("Tool Spam","Flickering tool!") else stTSp() end end})
+TrT:CreateSection("Fake Lag")
+TrT:CreateToggle({Name="Fake Lag",CurrentValue=false,Flag="FkL",Callback=function(v) FLE=v if v then sFkL() N("Fake Lag","You appear laggy.") else stFkL() end end})
+TrT:CreateSection("Chat")
+TrT:CreateInput({Name="Chat Spam",PlaceholderText="Message",RemoveTextAfterFocusLost=false,Flag="CS",Callback=function(t) if t~="" then spamChat(t,5) N("Spamming","Sent 5x: "..t) end end})
+TrT:CreateSection("Freeze")
+TrT:CreateInput({Name="Freeze Player (5s)",PlaceholderText="Name",RemoveTextAfterFocusLost=false,Flag="FrP",Callback=function(t) local p=getP(t) if not p or not p.Character then N("Error","Not found!") return end local th=p.Character:FindFirstChild("HumanoidRootPart") if not th then return end local bp=Instance.new("BodyPosition") bp.MaxForce=Vector3.new(1e9,1e9,1e9) bp.P=1e9 bp.D=1e4 bp.Position=th.Position bp.Parent=th game:GetService("Debris"):AddItem(bp,5) N("Frozen",t.." frozen 5s!") end})
+AvT:CreateSection("Accessories")
+AvT:CreateParagraph({Title="Usage",Content="Search accessories, results show as notifications with IDs. Paste ID to equip."})
+AvT:CreateInput({Name="Search Accessories",PlaceholderText="e.g. Dominus...",RemoveTextAfterFocusLost=false,Flag="AS",Callback=function(t) local r=srchCat(t,"Acc") if not r or #r==0 then N("No Results",t) return end for i=1,math.min(5,#r) do R:Notify({Title=r[i].name or"?",Content="ID: "..tostring(r[i].id or"?"),Duration=6}) wait(0.3) end end})
+AvT:CreateInput({Name="Equip by ID",PlaceholderText="Asset ID",RemoveTextAfterFocusLost=false,Flag="EqA",Callback=function(t) local id=tonumber(t) if not id then N("Error","Invalid ID") return end if eqAcc(id) then N("Equipped!","Local only.") else N("Failed","Check ID/permissions.") end end})
+AvT:CreateButton({Name="Clear Accessories",Callback=function() clrAcc() N("Cleared","Accessories removed.") end})
+AvT:CreateSection("Emotes")
+AvT:CreateParagraph({Title="Quick IDs",Content="Dance:507771019 Wave:507770239 Point:507770453 Cheer:507770677 Laugh:507770818 Dance2:507776043 Dance3:507776965 Salute:3360689775"})
+AvT:CreateDropdown({Name="Quick Emotes",Options={"Dance","Wave","Point","Cheer","Laugh","Dance2","Dance3","Salute"},CurrentOption={"Wave"},Flag="QE",Callback=function(v) local ids={Dance=507771019,Wave=507770239,Point=507770453,Cheer=507770677,Laugh=507770818,Dance2=507776043,Dance3=507776965,Salute=3360689775} local id=ids[v[1]] if id then if playEm(id) then N("Emote",v[1]) else N("Failed","Try another.") end end end})
+AvT:CreateInput({Name="Play Emote by ID",PlaceholderText="Animation ID",RemoveTextAfterFocusLost=false,Flag="EmID",Callback=function(t) local id=tonumber(t) if not id then N("Error","Invalid ID") return end if playEm(id) then N("Playing",t) else N("Failed","Could not play.") end end})
+AvT:CreateButton({Name="Stop Emote",Callback=function() if CET then pcall(function() CET:Stop() end) CET=nil N("Stopped","Emote stopped.") else N("None","Nothing playing.") end end})
+AvT:CreateSection("Emote Search")
+AvT:CreateInput({Name="Search Emotes",PlaceholderText="e.g. Robot...",RemoveTextAfterFocusLost=false,Flag="EmS",Callback=function(t) local r=srchCat(t,"Emote") if not r or #r==0 then N("No Results",t) return end for i=1,math.min(5,#r) do R:Notify({Title=r[i].name or"?",Content="ID: "..tostring(r[i].id or"?"),Duration=6}) wait(0.3) end end})
+ST:CreateSection("Settings")
+ST:CreateDropdown({Name="UI Theme",Options={"Default","Amethyst","Ocean","Fuchsia","Light","DarkBlue","Aqua","Green","Red","Pink"},CurrentOption={_G.AcesHubTheme or"Amethyst"},Flag="Theme",Callback=function(v) _G.AcesHubTheme=v[1] N("Theme","Re-execute to apply "..v[1]) end})
+ST:CreateButton({Name="Destroy GUI",Callback=function() fc:Remove() stSpin() stFly() stAF() stFlw() stSt() stLT() stCT() stTSp() stFkL() clrAcc() if CET then pcall(function() CET:Stop() end) end for _,p in pairs(P:GetPlayers()) do rESP(p) end R:Destroy() end})
+ST:CreateButton({Name="Save Config",Callback=function() R:SaveConfiguration() N("Saved","Config saved!") end})
+CLT:CreateSection("v1.9 — Troll Tab") CLT:CreateParagraph({Title="Added",Content="Follow, Stare, Invisible, Loop TP, Click TP, Tool Spam, Fake Lag, Chat Spam, Freeze — all FE."})
+CLT:CreateSection("v1.8 — Avatar Tab") CLT:CreateParagraph({Title="Added",Content="Catalog search, equip by ID, clear accessories, quick emotes, play by ID, stop emote, emote search."})
+CLT:CreateSection("v1.7 — Changelog") CLT:CreateParagraph({Title="Added",Content="This changelog tab."})
+CLT:CreateSection("v1.6 — Fling Overhaul") CLT:CreateParagraph({Title="Changed",Content="Behind-target tp, physics settle, randomized forces, dominant axis spin, health check, longer debris."})
+CLT:CreateSection("v1.5 — Flight + Hover") CLT:CreateParagraph({Title="Changed",Content="Full flight system. Y-locked BodyPosition hover fix."})
+CLT:CreateSection("v1.4 — Spin + AntiFling") CLT:CreateParagraph({Title="Changed",Content="Spin Fling all axes. Anti Fling kills external forces."})
+CLT:CreateSection("v1.3 — ESP") CLT:CreateParagraph({Title="Changed",Content="Drawing API ESP, tracers from HRP, name tags, distance in km."})
+CLT:CreateSection("v1.2 — Teleport + Misc") CLT:CreateParagraph({Title="Changed",Content="All teleport options, no clip fix, infinite jump, anti afk, speed/jump."})
+CLT:CreateSection("v1.1 — Aimbot") CLT:CreateParagraph({Title="Changed",Content="Rainbow FOV, smoothness, target part, team/vis check, trigger bot."})
+CLT:CreateSection("v1.0 — Release") CLT:CreateParagraph({Title="Changed",Content="Initial release. Rayfield UI, 10 themes, settings tab."})
+R:LoadConfiguration()
